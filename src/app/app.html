@@ -1,0 +1,137 @@
+<main class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Prime Picks home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>Prime Picks</span>
+    </a>
+    <span class="catalog-label">Prime Video × TMDb</span>
+  </header>
+
+  <section class="intro" aria-labelledby="page-title">
+    <p class="eyebrow">A better way to browse</p>
+    <h1 id="page-title">Find something <span>worth watching.</span></h1>
+    <p class="intro-copy">
+      Browse movies listed with Prime Video in Portugal and filter them by their TMDb ratings.
+    </p>
+  </section>
+
+  <section class="filter-panel" aria-label="Movie filters">
+    <div class="search-control">
+      <label class="filter-label" for="title-search">Search by title</label>
+      <input
+        id="title-search"
+        type="search"
+        placeholder="Search movies"
+        autocomplete="off"
+        maxlength="100"
+        aria-describedby="search-help"
+        [value]="searchTerm()"
+        (input)="setSearchTerm($event)"
+      />
+      <p id="search-help" class="filter-help">
+        Search any part of a title; 2+ characters search TMDb and move the slider to the first
+        match.
+      </p>
+    </div>
+    <div class="rating-filter">
+      <div>
+        <p id="filter-title" class="filter-label">Match TMDb rating</p>
+        <label class="filter-help" for="rating-filter">Match the displayed tenth</label>
+      </div>
+      <div class="rating-control">
+        <input
+          id="rating-filter"
+          type="range"
+          min="0"
+          max="10"
+          step="0.1"
+          [value]="selectedRating()"
+          [attr.aria-valuetext]="selectedRating().toFixed(1)"
+          (input)="setSelectedRating($event)"
+        />
+        <output class="rating-value" for="rating-filter">
+          <span class="star" aria-hidden="true">★</span>
+          <span>{{ selectedRating().toFixed(1) }}</span>
+        </output>
+      </div>
+    </div>
+  </section>
+
+  <section class="results" aria-labelledby="results-title" aria-live="polite">
+    <div class="results-heading">
+      <div>
+        <p class="eyebrow">The shortlist</p>
+        <h2 id="results-title">Movies worth a look</h2>
+      </div>
+      @if (!loading() && !catalogError()) {
+        <span class="results-count">{{ filteredMovies().length }} titles</span>
+      }
+    </div>
+
+    @if (loading() && !filteredMovies().length) {
+      <p class="no-results">Loading titles from TMDb…</p>
+    } @else if (catalogError(); as error) {
+      <p class="catalog-error" role="alert">{{ error }}</p>
+    } @else {
+      @if (loading()) {
+        <p class="search-status" role="status">Updating titles for this rating…</p>
+      }
+      @if (searching()) {
+        <p class="search-status" role="status">Searching beyond the shortlist…</p>
+      }
+      @if (searchError(); as error) {
+        <p class="catalog-error" role="alert">{{ error }}</p>
+      }
+      @if (filteredMovies().length) {
+        <ul id="movie-results" class="movie-list">
+          @for (movie of filteredMovies(); track movie.id) {
+            <li class="movie-card">
+              @if (movie.posterPath) {
+                <img
+                  class="movie-poster"
+                  [src]="'https://image.tmdb.org/t/p/w342' + movie.posterPath"
+                  [alt]="movie.title + ' poster'"
+                  width="90"
+                  height="135"
+                  loading="lazy"
+                  decoding="async"
+                />
+              } @else {
+                <div class="movie-poster-placeholder" aria-hidden="true">No poster</div>
+              }
+              <div class="movie-info">
+                <h3>{{ movie.title }}</h3>
+                <span class="movie-rating" [attr.aria-label]="'TMDb rating ' + movie.rating">
+                  <span aria-hidden="true">★</span>
+                  {{ movie.rating.toFixed(1) }}
+                </span>
+                <p class="filter-help movie-availability" aria-label="Availability">
+                  @for (type of movie.availabilityTypes; track type) {
+                    @if (!$first) {
+                      <span aria-hidden="true"> · </span>
+                    }
+                    {{ availabilityLabels[type] }}
+                  }
+                </p>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (!searching()) {
+        <p class="no-results">No titles match your search and rating filters.</p>
+      }
+    }
+
+    <p class="catalog-note">
+      The list shows up to 100 popular Prime Video titles matching the selected rating rounded to
+      one decimal place. Subscription, rent, and buy availability are labeled per title. Title
+      searches also check TMDb for more. Availability may change. This product uses the TMDB API but
+      is not endorsed or certified by TMDB.
+    </p>
+  </section>
+
+  <footer>
+    <span>Personal movie discovery</span>
+    <span>Prime Video availability varies by country</span>
+  </footer>
+</main>
